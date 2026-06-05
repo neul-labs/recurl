@@ -83,7 +83,7 @@ Control how long the daemon stays alive after the last request:
 
 ```bash
 # Set via environment variable (milliseconds)
-export RCURL_DAEMON_IDLE_MS=300000  # 5 minutes
+export RECURL_DAEMON_IDLE_MS=300000  # 5 minutes
 
 # Default: 60000 (60 seconds)
 ```
@@ -261,7 +261,7 @@ recurl --recurl-js https://example.com
 
 ```bash
 # Reduce idle timeout
-export RCURL_DAEMON_IDLE_MS=10000
+export RECURL_DAEMON_IDLE_MS=10000
 
 # Or disable daemon
 recurl --recurl-daemon off --recurl-js https://example.com

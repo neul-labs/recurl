@@ -83,7 +83,7 @@ In strict mode, recurl behaves exactly like curl. No fallback, no automatic retr
 recurl --recurl-strict https://example.com
 
 # Via environment variable
-RCURL_STRICT=1 recurl https://example.com
+RECURL_STRICT=1 recurl https://example.com
 ```
 
 ### Behavior

@@ -162,7 +162,7 @@ recurl --recurl-strict https://example.com
 Or via environment variable:
 
 ```bash
-RCURL_STRICT=1 recurl https://example.com
+RECURL_STRICT=1 recurl https://example.com
 ```
 
 In strict mode, recurl is byte-for-byte identical to curl.

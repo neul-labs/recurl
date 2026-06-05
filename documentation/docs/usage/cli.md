@@ -65,9 +65,9 @@ Available profiles:
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `RCURL_STRICT` | Set to `1` for strict mode | (disabled) |
-| `RCURL_DEBUG` | Set to `1` for debug output | (disabled) |
-| `RCURL_DAEMON_IDLE_MS` | Daemon idle timeout in ms | `60000` |
+| `RECURL_STRICT` | Set to `1` for strict mode | (disabled) |
+| `RECURL_DEBUG` | Set to `1` for debug output | (disabled) |
+| `RECURL_DAEMON_IDLE_MS` | Daemon idle timeout in ms | `60000` |
 
 ---
 
@@ -109,7 +109,7 @@ recurl --recurl-debug -v https://protected-site.com
 recurl --recurl-strict https://example.com
 
 # Via environment
-RCURL_STRICT=1 recurl https://example.com
+RECURL_STRICT=1 recurl https://example.com
 ```
 
 ### Force Impersonation

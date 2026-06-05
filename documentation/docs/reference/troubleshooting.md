@@ -180,7 +180,7 @@ The browser pool consumes memory.
 
 ```bash
 # Reduce idle timeout
-export RCURL_DAEMON_IDLE_MS=10000
+export RECURL_DAEMON_IDLE_MS=10000
 
 # Or disable daemon
 recurl --recurl-daemon off --recurl-js https://example.com
@@ -232,7 +232,7 @@ Browser automation is CPU-intensive.
 
 ```bash
 # Reduce daemon timeout
-export RCURL_DAEMON_IDLE_MS=30000
+export RECURL_DAEMON_IDLE_MS=30000
 
 # Disable daemon for one-off requests
 recurl --recurl-daemon off --recurl-js https://example.com

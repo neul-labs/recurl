@@ -16,10 +16,10 @@ With options:
 
 ```bash
 # Specific version
-RCURL_VERSION=v0.1.2 curl -fsSL https://recurl.dev/install.sh | bash
+RECURL_VERSION=v0.1.2 curl -fsSL https://recurl.dev/install.sh | bash
 
 # Custom install directory
-RCURL_INSTALL_DIR=/opt/recurl curl -fsSL https://recurl.dev/install.sh | bash
+RECURL_INSTALL_DIR=/opt/recurl curl -fsSL https://recurl.dev/install.sh | bash
 ```
 
 ### Windows (PowerShell)
@@ -32,7 +32,7 @@ With options:
 
 ```powershell
 # Specific version
-$env:RCURL_VERSION = "v0.1.2"; irm https://recurl.dev/install.ps1 | iex
+$env:RECURL_VERSION = "v0.1.2"; irm https://recurl.dev/install.ps1 | iex
 ```
 
 ---
