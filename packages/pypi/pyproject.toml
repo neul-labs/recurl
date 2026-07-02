@@ -9,6 +9,9 @@ description = "Drop-in curl replacement with automatic anti-bot bypass"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.8"
+authors = [
+    { name = "Neul Labs", email = "contact@neullabs.com" }
+]
 keywords = ["curl", "http", "anti-bot", "scraping", "cli"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -27,7 +30,7 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/neul-labs/recurl"
+Homepage = "https://recurl.neullabs.com"
 Repository = "https://github.com/neul-labs/recurl"
 Documentation = "https://docs.neullabs.com/recurl"
 Issues = "https://github.com/neul-labs/recurl/issues"

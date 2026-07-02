@@ -7,6 +7,8 @@
 
 **curl that just works.** Drop-in replacement with automatic anti-bot bypass.
 
+**[Website](https://recurl.neullabs.com) · [Documentation](https://docs.neullabs.com/recurl) · [GitHub](https://github.com/neul-labs/recurl)**
+
 ---
 
 ## Why recurl?
@@ -216,10 +218,22 @@ cargo test
 # Submit a PR
 ```
 
+## Part of the Neul Labs toolchain
+
+recurl and [rewget](https://github.com/neul-labs/rewget) are a natural pair — the `curl` and `wget` halves of the same "just works" toolkit. Both live in the Neul Labs command-line & filesystem toolchain:
+
+| Project | What it does |
+|---------|--------------|
+| [rewget](https://github.com/neul-labs/rewget) | wget, but it works everywhere — the `wget` counterpart to recurl. |
+| [stout](https://github.com/neul-labs/stout) | A drop-in replacement for the Homebrew CLI that's 10-100x faster. |
+| [stratafs](https://github.com/neul-labs/stratafs) | A semantic filesystem for AI-era search. |
+
+Explore the full toolchain at [neullabs.com](https://www.neullabs.com).
+
 ## License
 
 MIT License - see [LICENSE](LICENSE) for details.
 
 ---
 
-Built by [Neul Labs](https://github.com/neul-labs)
+Built by [Neul Labs](https://www.neullabs.com)

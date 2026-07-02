@@ -4,11 +4,12 @@
   "description": "Drop-in curl replacement with automatic anti-bot bypass",
   "keywords": ["curl", "http", "anti-bot", "scraping", "cli"],
   "license": "MIT",
+  "author": "Neul Labs <contact@neullabs.com>",
   "repository": {
     "type": "git",
     "url": "https://github.com/neul-labs/recurl.git"
   },
-  "homepage": "https://github.com/neul-labs/recurl#readme",
+  "homepage": "https://recurl.neullabs.com",
   "bugs": {
     "url": "https://github.com/neul-labs/recurl/issues"
   },

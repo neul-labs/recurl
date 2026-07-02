@@ -6,6 +6,10 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python Version](https://img.shields.io/pypi/pyversions/recurl-cli.svg)](https://pypi.org/project/recurl-cli/)
 
+**[Website](https://recurl.neullabs.com) · [Documentation](https://docs.neullabs.com/recurl) · [GitHub](https://github.com/neul-labs/recurl)**
+
+> **See also: [rewget](https://github.com/neul-labs/rewget)** — the `wget` counterpart to recurl.
+
 ---
 
 ## What is recurl?
@@ -190,10 +194,23 @@ recurld stop
 
 ## Links
 
+- **Website**: [recurl.neullabs.com](https://recurl.neullabs.com)
 - **Main Repository**: [github.com/neul-labs/recurl](https://github.com/neul-labs/recurl)
 - **Documentation**: [docs.neullabs.com/recurl](https://docs.neullabs.com/recurl)
 - **Issues**: [github.com/neul-labs/recurl/issues](https://github.com/neul-labs/recurl/issues)
 - **License**: MIT
+
+## Part of the Neul Labs toolchain
+
+recurl and [rewget](https://github.com/neul-labs/rewget) are a natural pair — the `curl` and `wget` halves of the same "just works" toolkit:
+
+| Project | What it does |
+|---------|--------------|
+| [rewget](https://github.com/neul-labs/rewget) | wget, but it works everywhere — the `wget` counterpart to recurl. |
+| [stout](https://github.com/neul-labs/stout) | A drop-in replacement for the Homebrew CLI that's 10-100x faster. |
+| [stratafs](https://github.com/neul-labs/stratafs) | A semantic filesystem for AI-era search. |
+
+Explore the full toolchain at [neullabs.com](https://www.neullabs.com).
 
 ## Keywords
 
