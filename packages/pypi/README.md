@@ -207,7 +207,7 @@ recurl and [rewget](https://github.com/neul-labs/rewget) are a natural pair — 
 | Project | What it does |
 |---------|--------------|
 | [rewget](https://github.com/neul-labs/rewget) | wget, but it works everywhere — the `wget` counterpart to recurl. |
-| [stout](https://github.com/neul-labs/stout) | A drop-in replacement for the Homebrew CLI that's 10-100x faster. |
+| [stout](https://github.com/neul-labs/stout) | A fast, Rust-based drop-in replacement for the Homebrew CLI. |
 | [stratafs](https://github.com/neul-labs/stratafs) | A semantic filesystem for AI-era search. |
 
 Explore the full toolchain at [neullabs.com](https://www.neullabs.com).
