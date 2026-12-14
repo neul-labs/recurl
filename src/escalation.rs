@@ -438,22 +438,151 @@ fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 
 /// Extract URL from curl arguments
 pub fn extract_url_from_args(args: &[String]) -> Option<String> {
-    for arg in args.iter().rev() {
-        if arg.starts_with("http://") || arg.starts_with("https://") {
-            return Some(arg.clone());
+    let candidates = url_candidates(args);
+
+    if let Some(url) = candidates
+        .iter()
+        .rev()
+        .find(|arg| arg.starts_with("http://") || arg.starts_with("https://"))
+    {
+        return Some(url.clone());
+    }
+
+    candidates
+        .iter()
+        .rev()
+        .find(|arg| {
+            !arg.is_empty()
+                && (arg.contains('.')
+                    || arg.contains('/')
+                    || arg.contains(':')
+                    || arg.starts_with("http"))
+        })
+        .cloned()
+}
+
+/// Short curl options that take a value (`-o file`, `-ofile`).
+const SHORT_OPTIONS_WITH_VALUE: &str = "AbcCdDeEFHKmoPQrtTuUwxXyYz";
+
+/// Long curl options that take a value (`--output file`, `--output=file`).
+const LONG_OPTIONS_WITH_VALUE: &[&str] = &[
+    "--abstract-unix-socket",
+    "--alt-svc",
+    "--aws-sigv4",
+    "--cacert",
+    "--capath",
+    "--cert",
+    "--cert-type",
+    "--ciphers",
+    "--config",
+    "--connect-timeout",
+    "--connect-to",
+    "--continue-at",
+    "--cookie",
+    "--cookie-jar",
+    "--create-file-mode",
+    "--curves",
+    "--data",
+    "--data-ascii",
+    "--data-binary",
+    "--data-raw",
+    "--data-urlencode",
+    "--dns-servers",
+    "--doh-url",
+    "--dump-header",
+    "--etag-compare",
+    "--etag-save",
+    "--expect100-timeout",
+    "--form",
+    "--form-string",
+    "--header",
+    "--hsts",
+    "--interface",
+    "--json",
+    "--keepalive-time",
+    "--key",
+    "--key-type",
+    "--limit-rate",
+    "--local-port",
+    "--max-filesize",
+    "--max-redirs",
+    "--max-time",
+    "--netrc-file",
+    "--noproxy",
+    "--oauth2-bearer",
+    "--output",
+    "--output-dir",
+    "--pass",
+    "--pinnedpubkey",
+    "--preproxy",
+    "--proto",
+    "--proto-redir",
+    "--proxy",
+    "--proxy-header",
+    "--proxy-user",
+    "--quote",
+    "--random-file",
+    "--range",
+    "--referer",
+    "--request",
+    "--request-target",
+    "--resolve",
+    "--retry",
+    "--retry-delay",
+    "--retry-max-time",
+    "--speed-limit",
+    "--speed-time",
+    "--stderr",
+    "--telnet-option",
+    "--time-cond",
+    "--trace",
+    "--trace-ascii",
+    "--unix-socket",
+    "--upload-file",
+    "--url",
+    "--url-query",
+    "--user",
+    "--user-agent",
+    "--variable",
+    "--write-out",
+];
+
+/// The arguments that can be the URL: positional arguments and the values of
+/// `--url`, in command-line order. Values of other options (`-o page.html`,
+/// `-H "X: 1.2.3.4"`) are skipped.
+fn url_candidates(args: &[String]) -> Vec<String> {
+    let mut candidates = Vec::new();
+    let mut iter = args.iter();
+    let mut options_ended = false;
+
+    while let Some(arg) = iter.next() {
+        if options_ended || arg == "-" || !arg.starts_with('-') {
+            candidates.push(arg.clone());
+        } else if arg == "--" {
+            options_ended = true;
+        } else if let Some(long) = arg.strip_prefix("--") {
+            match long.split_once('=') {
+                Some(("url", value)) => candidates.push(value.to_string()),
+                Some(_) => {}
+                None if arg == "--url" => candidates.extend(iter.next().cloned()),
+                None if LONG_OPTIONS_WITH_VALUE.contains(&arg.as_str()) => {
+                    iter.next();
+                }
+                None => {}
+            }
+        } else {
+            // A cluster of short options such as -sSo: the first one that
+            // takes a value uses the rest of the argument, or the next one.
+            let flags = &arg[1..];
+            if let Some(pos) = flags.find(|c| SHORT_OPTIONS_WITH_VALUE.contains(c)) {
+                if pos + 1 == flags.len() {
+                    iter.next();
+                }
+            }
         }
     }
 
-    for arg in args.iter().rev() {
-        if !arg.starts_with('-')
-            && !arg.is_empty()
-            && ((arg.contains('.') && !arg.contains('/')) || arg.starts_with("http"))
-        {
-            return Some(arg.clone());
-        }
-    }
-
-    None
+    candidates
 }
 
 /// Run JS preflight via daemon (if enabled and available) or directly

@@ -224,6 +224,60 @@ mod tests {
         );
     }
 
+    fn args_of(args: &[&str]) -> Vec<String> {
+        args.iter().map(|arg| arg.to_string()).collect()
+    }
+
+    #[test]
+    fn test_extract_url_skips_option_values() {
+        let cases: &[(&[&str], &str)] = &[
+            (&["example.com", "-o", "page.html"], "example.com"),
+            (
+                &["example.com", "-H", "X-Forwarded-For: 10.0.0.1"],
+                "example.com",
+            ),
+            (&["example.com/path"], "example.com/path"),
+            (&["-sSo", "page.html", "example.com"], "example.com"),
+            (&["-opage.html", "example.com"], "example.com"),
+            (&["example.com", "--output", "page.html"], "example.com"),
+            (&["example.com", "--output=page.html"], "example.com"),
+            (
+                &["-O", "example.com/file.tar.gz"],
+                "example.com/file.tar.gz",
+            ),
+            (&["localhost:8080/health"], "localhost:8080/health"),
+            (
+                &["-e", "https://referer.example", "example.com"],
+                "example.com",
+            ),
+            (&["-s", "--", "example.com"], "example.com"),
+        ];
+        for (args, url) in cases {
+            assert_eq!(
+                extract_url_from_args(&args_of(args)),
+                Some(url.to_string()),
+                "{args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_extract_url_from_url_option() {
+        assert_eq!(
+            extract_url_from_args(&args_of(&["--url", "example.com"])),
+            Some("example.com".to_string())
+        );
+        assert_eq!(
+            extract_url_from_args(&args_of(&["--url=https://example.com", "-s"])),
+            Some("https://example.com".to_string())
+        );
+    }
+
+    #[test]
+    fn test_extract_url_none_when_only_option_values() {
+        assert_eq!(extract_url_from_args(&args_of(&["-o", "page.html"])), None);
+    }
+
     #[test]
     fn test_extract_status_code() {
         use escalation::extract_status_code;
