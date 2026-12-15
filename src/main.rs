@@ -18,7 +18,7 @@ mod js_preflight;
 mod protocol;
 
 use config::RecurlConfig;
-use engine::find_curl_engine;
+use engine::{locate_curl_engine, EngineSource};
 use escalation::{
     buffer_stdin_if_needed, extract_url_from_args, run_curl_with_stdin,
     run_preflight_with_fallback, EscalationEngine,
@@ -41,17 +41,23 @@ fn main() -> ExitCode {
     }
 
     // Find curl_engine binary
-    let curl_engine = match find_curl_engine() {
-        Ok(path) => path,
+    let curl_engine = match locate_curl_engine() {
+        Ok(location) => {
+            if config.debug {
+                eprintln!("[recurl] engine: {}", location.path.display());
+                if location.source == EngineSource::SystemCurl {
+                    eprintln!(
+                        "[recurl] curl_engine not found, using system curl: TLS impersonation is unavailable"
+                    );
+                }
+            }
+            location.path
+        }
         Err(e) => {
             eprintln!("[recurl] error: {}", e);
             return ExitCode::from(1);
         }
     };
-
-    if config.debug {
-        eprintln!("[recurl] engine: {}", curl_engine.display());
-    }
 
     // Execute based on mode
     if config.strict {
