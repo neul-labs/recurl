@@ -47,7 +47,7 @@ fn main() -> ExitCode {
                 eprintln!("[recurl] engine: {}", location.path.display());
                 if location.source == EngineSource::SystemCurl {
                     eprintln!(
-                        "[recurl] curl_engine not found, using system curl: TLS impersonation is unavailable"
+                        "[recurl] curl_engine not found, using system curl (no browser TLS fingerprint)"
                     );
                 }
             }
