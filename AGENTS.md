@@ -15,7 +15,7 @@ cargo test --bin recurl --bin recurld                  # unit tests
 RECURL_PATH=./target/release/recurl cargo test --test conformance -- --test-threads=2
 ```
 
-The conformance tests compare `recurl --recurl-strict` with system `curl` and currently make real requests to httpbin.org, so they can fail for network reasons (see #1). Unit tests do not need the network.
+The conformance tests compare `recurl --recurl-strict` with system `curl`. They send their requests to a local httpbin stand-in that the test binary starts on 127.0.0.1 (`tests/httpbin/mod.rs`), so they do not need the network. If a new test needs an httpbin endpoint the stand-in lacks, add it there. Unit tests do not need the network either.
 
 ## Layout
 
