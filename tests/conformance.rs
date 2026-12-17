@@ -6,8 +6,13 @@
 //!
 //! Run with: cargo test --test conformance
 //!
+//! HTTP tests run against a local httpbin stand-in (see `httpbin/mod.rs`),
+//! not the public httpbin.org, so they do not depend on the network.
+//!
 //! Note: For HTTP response body tests, we compare normalized output
 //! because some servers include dynamic fields (trace IDs, timestamps).
+
+mod httpbin;
 
 use std::env;
 use std::process::{Command, Output};
@@ -182,6 +187,61 @@ fn assert_result_conformant(result: &ConformanceResult, args: &[&str]) {
     }
 }
 
+/// The conformance checks only compare curl with recurl, so they would also
+/// pass if the local server answered everything with an empty 404. Check that
+/// it serves what the tests expect.
+#[test]
+fn test_local_httpbin_responses() {
+    let fetch = |args: &[&str]| {
+        let output = run_curl(args);
+        assert!(output.status.success(), "curl {:?} failed", args);
+        String::from_utf8_lossy(&output.stdout).into_owned()
+    };
+    let code = |path: &str| fetch(&["-s", "-o", "-", "-w", "\n%{http_code}", &httpbin::url(path)]);
+
+    let get = fetch(&[
+        "-s",
+        "-H",
+        "X-Custom-Header: test",
+        &httpbin::url("/get?a=1"),
+    ]);
+    assert!(get.contains(r#""X-Custom-Header": "test""#), "{}", get);
+    assert!(get.contains(r#""a": "1""#), "{}", get);
+
+    let post = fetch(&["-s", "-d", "key=value", &httpbin::url("/post")]);
+    assert!(post.contains(r#""key": "value""#), "{}", post);
+    let json = fetch(&[
+        "-s",
+        "-X",
+        "PUT",
+        "-H",
+        "Content-Type: application/json",
+        "-d",
+        r#"{"test": true}"#,
+        &httpbin::url("/put"),
+    ]);
+    assert!(json.contains(r#""test": true"#), "{}", json);
+
+    let cookies = fetch(&["-s", "-b", "a=1; b=2", &httpbin::url("/cookies")]);
+    assert!(cookies.contains(r#""b": "2""#), "{}", cookies);
+
+    let auth = fetch(&[
+        "-s",
+        "-u",
+        "user:pass",
+        &httpbin::url("/basic-auth/user/pass"),
+    ]);
+    assert!(auth.contains(r#""authenticated": true"#), "{}", auth);
+    let redirected = fetch(&["-s", "-L", &httpbin::url("/redirect/2")]);
+    assert!(redirected.contains(r#""url": ""#), "{}", redirected);
+
+    assert!(code("/status/403").ends_with("403"));
+    assert!(code("/basic-auth/user/pass").ends_with("401"));
+    assert!(code("/redirect/1").ends_with("302"));
+    assert!(code("/bytes/100").ends_with("200"));
+    assert!(code("/post").ends_with("405"));
+}
+
 // ============================================================================
 // Version and Help
 // ============================================================================
@@ -207,39 +267,32 @@ fn test_help() {
 
 #[test]
 fn test_get_simple() {
-    assert_conformant_http(&["-s", "https://httpbin.org/get"]);
+    let url = httpbin::url("/get");
+    assert_conformant_http(&["-s", &url]);
 }
 
 #[test]
 fn test_get_with_headers() {
-    assert_conformant_http(&[
-        "-s",
-        "-H",
-        "X-Custom-Header: test",
-        "https://httpbin.org/headers",
-    ]);
+    let url = httpbin::url("/headers");
+    assert_conformant_http(&["-s", "-H", "X-Custom-Header: test", &url]);
 }
 
 #[test]
 fn test_head_request() {
+    let url = httpbin::url("/get");
     // HEAD response headers can have dynamic fields, use normalized
-    assert_conformant_http(&["-s", "-I", "https://httpbin.org/get"]);
+    assert_conformant_http(&["-s", "-I", &url]);
 }
 
 #[test]
 fn test_post_data() {
-    assert_conformant_http(&[
-        "-s",
-        "-X",
-        "POST",
-        "-d",
-        "key=value",
-        "https://httpbin.org/post",
-    ]);
+    let url = httpbin::url("/post");
+    assert_conformant_http(&["-s", "-X", "POST", "-d", "key=value", &url]);
 }
 
 #[test]
 fn test_post_json() {
+    let url = httpbin::url("/post");
     assert_conformant_http(&[
         "-s",
         "-X",
@@ -248,30 +301,26 @@ fn test_post_json() {
         "Content-Type: application/json",
         "-d",
         r#"{"test": true}"#,
-        "https://httpbin.org/post",
+        &url,
     ]);
 }
 
 #[test]
 fn test_put_request() {
-    assert_conformant_http(&["-s", "-X", "PUT", "-d", "data", "https://httpbin.org/put"]);
+    let url = httpbin::url("/put");
+    assert_conformant_http(&["-s", "-X", "PUT", "-d", "data", &url]);
 }
 
 #[test]
 fn test_delete_request() {
-    assert_conformant_http(&["-s", "-X", "DELETE", "https://httpbin.org/delete"]);
+    let url = httpbin::url("/delete");
+    assert_conformant_http(&["-s", "-X", "DELETE", &url]);
 }
 
 #[test]
 fn test_patch_request() {
-    assert_conformant_http(&[
-        "-s",
-        "-X",
-        "PATCH",
-        "-d",
-        "patch-data",
-        "https://httpbin.org/patch",
-    ]);
+    let url = httpbin::url("/patch");
+    assert_conformant_http(&["-s", "-X", "PATCH", "-d", "patch-data", &url]);
 }
 
 // ============================================================================
@@ -280,26 +329,19 @@ fn test_patch_request() {
 
 #[test]
 fn test_user_agent() {
-    assert_conformant_http(&[
-        "-s",
-        "-A",
-        "CustomAgent/1.0",
-        "https://httpbin.org/user-agent",
-    ]);
+    let url = httpbin::url("/user-agent");
+    assert_conformant_http(&["-s", "-A", "CustomAgent/1.0", &url]);
 }
 
 #[test]
 fn test_referer() {
-    assert_conformant_http(&[
-        "-s",
-        "-e",
-        "https://example.com",
-        "https://httpbin.org/headers",
-    ]);
+    let url = httpbin::url("/headers");
+    assert_conformant_http(&["-s", "-e", "https://example.com", &url]);
 }
 
 #[test]
 fn test_multiple_headers() {
+    let url = httpbin::url("/headers");
     assert_conformant_http(&[
         "-s",
         "-H",
@@ -308,7 +350,7 @@ fn test_multiple_headers() {
         "X-Second: two",
         "-H",
         "X-Third: three",
-        "https://httpbin.org/headers",
+        &url,
     ]);
 }
 
@@ -318,17 +360,20 @@ fn test_multiple_headers() {
 
 #[test]
 fn test_include_headers() {
-    assert_conformant_http(&["-s", "-i", "https://httpbin.org/get"]);
+    let url = httpbin::url("/get");
+    assert_conformant_http(&["-s", "-i", &url]);
 }
 
 #[test]
 fn test_silent_mode() {
-    assert_conformant_http(&["-s", "https://httpbin.org/get"]);
+    let url = httpbin::url("/get");
+    assert_conformant_http(&["-s", &url]);
 }
 
 #[test]
 fn test_show_error() {
-    assert_conformant_http(&["-sS", "https://httpbin.org/get"]);
+    let url = httpbin::url("/get");
+    assert_conformant_http(&["-sS", &url]);
 }
 
 // ============================================================================
@@ -337,23 +382,20 @@ fn test_show_error() {
 
 #[test]
 fn test_follow_redirect() {
-    assert_conformant_http(&["-s", "-L", "https://httpbin.org/redirect/1"]);
+    let url = httpbin::url("/redirect/1");
+    assert_conformant_http(&["-s", "-L", &url]);
 }
 
 #[test]
 fn test_max_redirects() {
-    assert_conformant_http(&[
-        "-s",
-        "-L",
-        "--max-redirs",
-        "2",
-        "https://httpbin.org/redirect/2",
-    ]);
+    let url = httpbin::url("/redirect/2");
+    assert_conformant_http(&["-s", "-L", "--max-redirs", "2", &url]);
 }
 
 #[test]
 fn test_no_follow_redirect() {
-    assert_conformant_http(&["-s", "https://httpbin.org/redirect/1"]);
+    let url = httpbin::url("/redirect/1");
+    assert_conformant_http(&["-s", &url]);
 }
 
 // ============================================================================
@@ -362,42 +404,50 @@ fn test_no_follow_redirect() {
 
 #[test]
 fn test_status_200() {
-    assert_conformant(&["-s", "https://httpbin.org/status/200"]);
+    let url = httpbin::url("/status/200");
+    assert_conformant(&["-s", &url]);
 }
 
 #[test]
 fn test_status_201() {
-    assert_conformant(&["-s", "https://httpbin.org/status/201"]);
+    let url = httpbin::url("/status/201");
+    assert_conformant(&["-s", &url]);
 }
 
 #[test]
 fn test_status_204() {
-    assert_conformant(&["-s", "https://httpbin.org/status/204"]);
+    let url = httpbin::url("/status/204");
+    assert_conformant(&["-s", &url]);
 }
 
 #[test]
 fn test_status_400() {
-    assert_conformant(&["-s", "https://httpbin.org/status/400"]);
+    let url = httpbin::url("/status/400");
+    assert_conformant(&["-s", &url]);
 }
 
 #[test]
 fn test_status_401() {
-    assert_conformant(&["-s", "https://httpbin.org/status/401"]);
+    let url = httpbin::url("/status/401");
+    assert_conformant(&["-s", &url]);
 }
 
 #[test]
 fn test_status_403() {
-    assert_conformant(&["-s", "https://httpbin.org/status/403"]);
+    let url = httpbin::url("/status/403");
+    assert_conformant(&["-s", &url]);
 }
 
 #[test]
 fn test_status_404() {
-    assert_conformant(&["-s", "https://httpbin.org/status/404"]);
+    let url = httpbin::url("/status/404");
+    assert_conformant(&["-s", &url]);
 }
 
 #[test]
 fn test_status_500() {
-    assert_conformant(&["-s", "https://httpbin.org/status/500"]);
+    let url = httpbin::url("/status/500");
+    assert_conformant(&["-s", &url]);
 }
 
 // ============================================================================
@@ -406,7 +456,8 @@ fn test_status_500() {
 
 #[test]
 fn test_exit_code_success() {
-    let result = compare_outputs(&["-s", "https://httpbin.org/get"]);
+    let url = httpbin::url("/get");
+    let result = compare_outputs(&["-s", &url]);
     assert!(result.exit_code_matches);
     assert_eq!(result.curl_output.status.code(), Some(0));
 }
@@ -424,12 +475,14 @@ fn test_exit_code_invalid_flag() {
 
 #[test]
 fn test_connect_timeout() {
-    assert_conformant_http(&["-s", "--connect-timeout", "10", "https://httpbin.org/get"]);
+    let url = httpbin::url("/get");
+    assert_conformant_http(&["-s", "--connect-timeout", "10", &url]);
 }
 
 #[test]
 fn test_max_time() {
-    assert_conformant_http(&["-s", "--max-time", "30", "https://httpbin.org/get"]);
+    let url = httpbin::url("/get");
+    assert_conformant_http(&["-s", "--max-time", "30", &url]);
 }
 
 // ============================================================================
@@ -438,26 +491,14 @@ fn test_max_time() {
 
 #[test]
 fn test_write_out_http_code() {
-    assert_conformant(&[
-        "-s",
-        "-o",
-        "/dev/null",
-        "-w",
-        "%{http_code}",
-        "https://httpbin.org/status/200",
-    ]);
+    let url = httpbin::url("/status/200");
+    assert_conformant(&["-s", "-o", "/dev/null", "-w", "%{http_code}", &url]);
 }
 
 #[test]
 fn test_write_out_size() {
-    assert_conformant(&[
-        "-s",
-        "-o",
-        "/dev/null",
-        "-w",
-        "%{size_download}",
-        "https://httpbin.org/bytes/100",
-    ]);
+    let url = httpbin::url("/bytes/100");
+    assert_conformant(&["-s", "-o", "/dev/null", "-w", "%{size_download}", &url]);
 }
 
 // ============================================================================
@@ -466,22 +507,14 @@ fn test_write_out_size() {
 
 #[test]
 fn test_basic_auth() {
-    assert_conformant_http(&[
-        "-s",
-        "-u",
-        "user:pass",
-        "https://httpbin.org/basic-auth/user/pass",
-    ]);
+    let url = httpbin::url("/basic-auth/user/pass");
+    assert_conformant_http(&["-s", "-u", "user:pass", &url]);
 }
 
 #[test]
 fn test_basic_auth_fail() {
-    assert_conformant_http(&[
-        "-s",
-        "-u",
-        "wrong:creds",
-        "https://httpbin.org/basic-auth/user/pass",
-    ]);
+    let url = httpbin::url("/basic-auth/user/pass");
+    assert_conformant_http(&["-s", "-u", "wrong:creds", &url]);
 }
 
 // ============================================================================
@@ -490,12 +523,14 @@ fn test_basic_auth_fail() {
 
 #[test]
 fn test_send_cookie() {
-    assert_conformant_http(&["-s", "-b", "session=abc123", "https://httpbin.org/cookies"]);
+    let url = httpbin::url("/cookies");
+    assert_conformant_http(&["-s", "-b", "session=abc123", &url]);
 }
 
 #[test]
 fn test_multiple_cookies() {
-    assert_conformant_http(&["-s", "-b", "a=1; b=2; c=3", "https://httpbin.org/cookies"]);
+    let url = httpbin::url("/cookies");
+    assert_conformant_http(&["-s", "-b", "a=1; b=2; c=3", &url]);
 }
 
 // ============================================================================
@@ -521,16 +556,18 @@ fn run_recurl_debug(args: &[&str]) -> Output {
 
 #[test]
 fn test_smart_mode_success() {
+    let url = httpbin::url("/get");
     // Smart mode should work for successful requests (200 OK)
-    let output = run_recurl_smart(&["-s", "https://httpbin.org/get"]);
+    let output = run_recurl_smart(&["-s", &url]);
     assert!(output.status.success());
     assert!(!output.stdout.is_empty());
 }
 
 #[test]
 fn test_debug_output() {
+    let url = httpbin::url("/get");
     // Debug mode should output diagnostics to stderr
-    let output = run_recurl_debug(&["-s", "https://httpbin.org/get"]);
+    let output = run_recurl_debug(&["-s", &url]);
     let stderr = String::from_utf8_lossy(&output.stderr);
 
     // Should contain recurl debug markers
@@ -546,8 +583,9 @@ fn test_debug_output() {
 
 #[test]
 fn test_debug_shows_version() {
+    let url = httpbin::url("/get");
     // Debug mode should show version info
-    let output = run_recurl_debug(&["-s", "https://httpbin.org/get"]);
+    let output = run_recurl_debug(&["-s", &url]);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
         stderr.contains("version:"),
@@ -557,8 +595,9 @@ fn test_debug_shows_version() {
 
 #[test]
 fn test_smart_mode_detects_403() {
+    let url = httpbin::url("/status/403");
     // Smart mode should detect 403 as blocking status
-    let output = run_recurl_debug(&["-s", "https://httpbin.org/status/403"]);
+    let output = run_recurl_debug(&["-s", &url]);
     let stderr = String::from_utf8_lossy(&output.stderr);
 
     // Should detect blocking status
@@ -570,6 +609,7 @@ fn test_smart_mode_detects_403() {
 
 #[test]
 fn test_impersonate_flag() {
+    let url = httpbin::url("/get");
     // --recurl-impersonate should be parsed (may fail if engine unavailable)
     let output = Command::new(get_recurl_path())
         .args([
@@ -577,7 +617,7 @@ fn test_impersonate_flag() {
             "--recurl-impersonate",
             "chrome",
             "-s",
-            "https://httpbin.org/get",
+            &url,
         ])
         .output()
         .expect("Failed to execute recurl");
@@ -589,14 +629,10 @@ fn test_impersonate_flag() {
 
 #[test]
 fn test_strict_mode_no_escalation() {
+    let url = httpbin::url("/status/403");
     // Strict mode should never attempt escalation
     let output = Command::new(get_recurl_path())
-        .args([
-            "--recurl-strict",
-            "--recurl-debug",
-            "-s",
-            "https://httpbin.org/status/403",
-        ])
+        .args(["--recurl-strict", "--recurl-debug", "-s", &url])
         .output()
         .expect("Failed to execute recurl");
 
@@ -615,14 +651,10 @@ fn test_strict_mode_no_escalation() {
 
 #[test]
 fn test_js_flag_parsing() {
+    let url = httpbin::url("/get");
     // --recurl-js flag should be recognized (may fail if Chrome not available)
     let output = Command::new(get_recurl_path())
-        .args([
-            "--recurl-js",
-            "--recurl-debug",
-            "-s",
-            "https://httpbin.org/get",
-        ])
+        .args(["--recurl-js", "--recurl-debug", "-s", &url])
         .output()
         .expect("Failed to execute recurl");
 
@@ -637,6 +669,7 @@ fn test_js_flag_parsing() {
 
 #[test]
 fn test_js_rendered_flag_parsing() {
+    let url = httpbin::url("/get");
     // --recurl-js-rendered flag should be recognized
     let output = Command::new(get_recurl_path())
         .args([
@@ -644,7 +677,7 @@ fn test_js_rendered_flag_parsing() {
             "--recurl-js-rendered",
             "--recurl-debug",
             "-s",
-            "https://httpbin.org/get",
+            &url,
         ])
         .output()
         .expect("Failed to execute recurl");
@@ -655,6 +688,7 @@ fn test_js_rendered_flag_parsing() {
 
 #[test]
 fn test_js_timeout_flag_parsing() {
+    let url = httpbin::url("/get");
     // --recurl-js-timeout flag should be recognized
     let output = Command::new(get_recurl_path())
         .args([
@@ -663,7 +697,7 @@ fn test_js_timeout_flag_parsing() {
             "5000",
             "--recurl-debug",
             "-s",
-            "https://httpbin.org/get",
+            &url,
         ])
         .output()
         .expect("Failed to execute recurl");
@@ -674,6 +708,7 @@ fn test_js_timeout_flag_parsing() {
 
 #[test]
 fn test_js_wait_flag_parsing() {
+    let url = httpbin::url("/get");
     // --recurl-js-wait flag should be recognized
     let output = Command::new(get_recurl_path())
         .args([
@@ -682,7 +717,7 @@ fn test_js_wait_flag_parsing() {
             "body",
             "--recurl-debug",
             "-s",
-            "https://httpbin.org/get",
+            &url,
         ])
         .output()
         .expect("Failed to execute recurl");
