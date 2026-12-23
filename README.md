@@ -202,6 +202,8 @@ cargo test --all-features
 
 ## Contributing
 
+New contributors are welcome. Pick a [good first issue](https://github.com/neul-labs/recurl/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), comment "I'd like to take this", and see [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and open a PR.
+
 Contributions welcome! Please read the architecture docs first to understand the codebase structure.
 
 ```bash
