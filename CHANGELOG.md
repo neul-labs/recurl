@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A bad `RECURL_ENGINE_PATH` is now an error instead of silently falling back to the system `curl`.
 
 ### Fixed
+- `docs/cli.md` lists the real `RECURL_*` variable names and impersonation profiles.
 
 - Escalation no longer mistakes a curl option's value for the request URL.
 
