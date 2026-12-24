@@ -28,16 +28,16 @@ daemon = []
 
 [dependencies]
 mimalloc = { version = "0.1", default-features = false }
-which = "7.0"
+which = "8.0"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net", "io-util", "sync", "signal", "process"] }
 chromiumoxide = { version = "0.8", features = ["tokio-runtime"], default-features = false }
-chromiumoxide_fetcher = "0.8"
+chromiumoxide_fetcher = "0.9"
 futures = "0.3"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 libc = "0.2"
 url = "2.5"
-dirs = "5.0"
+dirs = "7.0"
 
 [dev-dependencies]
 
