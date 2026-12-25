@@ -27,7 +27,7 @@ curl https://example.com
 
 | Flag | Description |
 |------|-------------|
-| `--recurl-impersonate <profile>` | Force impersonation with profile (`chrome`, `firefox`, `safari`, `edge`) |
+| `--recurl-impersonate <profile>` | Force impersonation with profile (`chrome`, `chrome119`, `chrome120`, `firefox`, `ff`, `firefox121`, `safari`); unknown names try all profiles |
 | `--recurl-js` | Force JS preflight (skip to Chromium) |
 | `--recurl-js-rendered` | Return rendered DOM instead of curl replay |
 | `--recurl-js-wait <selector>` | Wait for element before replay |
@@ -44,9 +44,9 @@ curl https://example.com
 
 | Variable | Description |
 |----------|-------------|
-| `RCURL_STRICT=1` | Same as `--recurl-strict` |
-| `RCURL_DEBUG=1` | Same as `--recurl-debug` |
-| `RCURL_DAEMON_IDLE_MS=<ms>` | Daemon idle timeout (default: 60000) |
+| `RECURL_STRICT=1` | Same as `--recurl-strict` |
+| `RECURL_DEBUG=1` | Same as `--recurl-debug` |
+| `RECURL_DAEMON_IDLE_MS=<ms>` | Daemon idle timeout (default: 60000) |
 
 ## Examples
 
@@ -56,7 +56,7 @@ recurl https://protected-site.com
 
 # Force strict mode (no fallback)
 recurl --recurl-strict https://example.com
-RCURL_STRICT=1 recurl https://example.com
+RECURL_STRICT=1 recurl https://example.com
 
 # Force impersonation (Linux/macOS only)
 recurl --recurl-impersonate chrome https://example.com
