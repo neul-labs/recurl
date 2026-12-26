@@ -3,7 +3,7 @@
 # Run: docker run --rm recurl https://example.com
 
 # Build stage
-FROM rust:1.75-bookworm AS builder
+FROM rust:1.99-bookworm AS builder
 
 WORKDIR /build
 
