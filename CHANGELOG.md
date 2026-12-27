@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 First public release.
 
 ### Added
+- Shell completions for bash, zsh and fish.
 
 - `recurl`: a drop-in `curl` replacement that runs real curl first, then retries with TLS fingerprint impersonation and finally a headless Chromium preflight when a request is blocked.
 - `recurld` background daemon that keeps Chromium warm between requests.

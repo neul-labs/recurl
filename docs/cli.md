@@ -71,6 +71,23 @@ recurl --recurl-js-rendered https://spa-site.com
 recurl --recurl-debug https://protected-site.com
 ```
 
+## Shell completion
+
+Completion files live in `completions/`. They reuse curl's completion for the
+standard flags and add the `--recurl-*` flags (with profile and `on|off`
+values):
+
+```bash
+# bash
+source completions/recurl.bash
+
+# zsh (add to fpath or source directly)
+source completions/recurl.zsh
+
+# fish
+cp completions/recurl.fish ~/.config/fish/completions/recurl.fish
+```
+
 ## Version and help
 
 ```bash
