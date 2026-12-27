@@ -190,10 +190,16 @@ const JS_CHALLENGE_PATTERNS: &[&str] = &[
     "meta http-equiv=\"refresh\"",
 ];
 
+/// Maximum number of leading response bytes scanned for anti-bot patterns.
+const MAX_SCAN_BYTES: usize = 64 * 1024;
+
 /// Detect anti-bot service from response body
 pub fn detect_antibot_patterns(body: &[u8]) -> Option<AntibotService> {
-    let text = String::from_utf8_lossy(body);
-    let lower = text.to_lowercase();
+    let sample = &body[..body.len().min(MAX_SCAN_BYTES)];
+    if sample.contains(&0) {
+        return None;
+    }
+    let lower = sample.to_ascii_lowercase();
 
     // Check each service's patterns
     // Order matters: more specific services first, generic ones last
@@ -257,9 +263,14 @@ pub fn detect_antibot_patterns(body: &[u8]) -> Option<AntibotService> {
     None
 }
 
-/// Check if text contains any of the patterns (case-insensitive)
-fn matches_any(text: &str, patterns: &[&str]) -> bool {
-    patterns.iter().any(|p| text.contains(&p.to_lowercase()))
+/// Check if lowercased ASCII bytes contain any of the patterns (ASCII case-insensitive)
+fn matches_any(haystack: &[u8], patterns: &[&str]) -> bool {
+    patterns.iter().any(|p| {
+        let needle = p.as_bytes();
+        haystack
+            .windows(needle.len())
+            .any(|w| w.eq_ignore_ascii_case(needle))
+    })
 }
 
 #[cfg(test)]
@@ -396,5 +407,24 @@ mod tests {
         assert_eq!(format!("{}", AntibotService::AwsWaf), "AWS WAF");
         assert_eq!(format!("{}", AntibotService::GeeTest), "GeeTest");
         assert_eq!(format!("{}", AntibotService::HCaptcha), "hCaptcha");
+    }
+
+    #[test]
+    fn test_scan_limit_and_binary_skip() {
+        let marker = b"<title>Just a moment...</title>";
+        let mut early = vec![b'a'; 512];
+        early.extend_from_slice(marker);
+        assert_eq!(
+            detect_antibot_patterns(&early),
+            Some(AntibotService::Cloudflare)
+        );
+
+        let mut late = vec![b'a'; MAX_SCAN_BYTES];
+        late.extend_from_slice(marker);
+        assert_eq!(detect_antibot_patterns(&late), None);
+
+        let mut binary = marker.to_vec();
+        binary.push(0);
+        assert_eq!(detect_antibot_patterns(&binary), None);
     }
 }
