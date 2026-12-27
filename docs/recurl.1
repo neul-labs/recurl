@@ -1,0 +1,76 @@
+.TH RECURL 1 "2026" "recurl" "User Commands"
+.SH NAME
+recurl \- drop-in curl replacement with a fallback browser engine
+.SH SYNOPSIS
+.B recurl
+[\fIcurl options\fR] [\fB\-\-recurl-*\fR] \fIurl\fR...
+.SH DESCRIPTION
+.B recurl
+accepts every curl flag unchanged and passes them through to curl. On top of
+that it adds namespaced \fB\-\-recurl-*\fR flags and a small number of
+environment variables.
+.PP
+In the default \fBsmart mode\fR, recurl runs curl first and, when the response
+looks blocked (a bot challenge or empty body), escalates through its layers:
+curl, then browser impersonation, then a JavaScript preflight in Chromium.
+The successful layer's response is printed like curl would print it.
+.SH OPTIONS
+.TP
+.B \-\-recurl\-strict
+Disable the fallback chain; behave as plain curl. Same as
+.BR RECURL_STRICT=1 .
+.TP
+.B \-\-recurl\-debug
+Print escalation steps and diagnostic output to stderr. Same as
+.BR RECURL_DEBUG=1 .
+.TP
+.BI \-\-recurl\-impersonate " profile"
+Force the impersonation layer with a browser profile (\fBchrome\fR,
+\fBchrome119\fR, \fBchrome120\fR, \fBfirefox\fR, \fBff\fR, \fBfirefox121\fR,
+\fBsafari\fR). Unknown names try all profiles.
+.TP
+.B \-\-recurl\-js
+Skip to the JavaScript preflight layer (Chromium).
+.TP
+.B \-\-recurl\-js\-rendered
+Return the rendered DOM from the JS preflight instead of replaying the request
+with curl.
+.TP
+.BI \-\-recurl\-js\-wait " selector"
+Wait for the CSS selector to appear before replaying.
+.TP
+.BI \-\-recurl\-js\-timeout " ms"
+JS preflight timeout in milliseconds (default 30000).
+.TP
+.BI \-\-recurl\-daemon " on|off"
+\fBon\fR forces using the background daemon (\fBrecurld\fR); \fBoff\fR runs
+the JS layer inline without the daemon.
+.SH ENVIRONMENT
+.TP
+.B RECURL_STRICT=1
+Same as \fB\-\-recurl\-strict\fR.
+.TP
+.B RECURL_DEBUG=1
+Same as \fB\-\-recurl\-debug\fR.
+.TP
+.BI RECURL_DAEMON_IDLE_MS= ms
+Idle timeout for the daemon in milliseconds (default 60000).
+.SH DAEMON
+\fBrecurld\fR is the optional background daemon used by the JS preflight layer.
+recurl starts it when needed; with \fB\-\-recurl\-daemon=off\fR it is not used.
+.SH EXIT STATUS
+recurl exits with the status of the layer that produced the final response
+(usually curl's exit status); curl's documented exit codes apply. A failed
+JavaScript preflight falls back to the previous layer in smart mode.
+.SH FILES
+.TP
+.I ~/.config/recurl/
+Optional user configuration and browser cache.
+.SH SEE ALSO
+.BR curl (1)
+.PP
+Run \fBrecurl \-\-recurl\-debug \-\-version\fR for both curl and recurl version
+information. \fBrecurl \-\-version\fR prints curl's version, as upstream curl
+does.
+.SH BUGS
+Report issues at https://github.com/neul-labs/recurl/issues.

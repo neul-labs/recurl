@@ -71,6 +71,11 @@ recurl --recurl-js-rendered https://spa-site.com
 recurl --recurl-debug https://protected-site.com
 ```
 
+## Manual page
+
+A man page for the recurl-specific flags and environment variables is in
+`docs/recurl.1`: `man ./docs/recurl.1`.
+
 ## Version and help
 
 ```bash
