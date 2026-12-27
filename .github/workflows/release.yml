@@ -238,6 +238,26 @@ jobs:
           VERSION=${GITHUB_REF#refs/tags/v}
           FORMULA=homebrew-tap/Formula/recurl.rb
           sed -i "s/version \"[^\"]*\"/version \"$VERSION\"/" "$FORMULA"
+          python3 - "$FORMULA" "$VERSION" <<'PY'
+          import re
+          import sys
+          import urllib.request
+
+          formula, version = sys.argv[1], sys.argv[2]
+          text = open(formula).read()
+          asset = None
+          out = []
+          for line in text.splitlines(keepends=True):
+              match = re.search(r'url ".*/(recurl-[^/]+)\.tar\.gz"', line)
+              if match:
+                  asset = match.group(1)
+              if 'sha256 "' in line and asset:
+                  url = f"https://github.com/neul-labs/recurl/releases/download/v{version}/{asset}.tar.gz.sha256"
+                  digest = urllib.request.urlopen(url).read().decode().split()[0]
+                  line = re.sub(r'sha256 "[^"]*"', f'sha256 "{digest}"', line)
+              out.append(line)
+          open(formula, "w").write("".join(out))
+          PY
           echo "Updated $FORMULA to version $VERSION"
           cat "$FORMULA"
 
