@@ -42,11 +42,23 @@ curl https://example.com
 
 ## Environment variables
 
-| Variable | Description |
-|----------|-------------|
-| `RECURL_STRICT=1` | Same as `--recurl-strict` |
-| `RECURL_DEBUG=1` | Same as `--recurl-debug` |
-| `RECURL_DAEMON_IDLE_MS=<ms>` | Daemon idle timeout (default: 60000) |
+| Variable | Default | Accepted values | Description |
+|----------|---------|-----------------|-------------|
+| `RECURL_STRICT` | off | `1` or `true` (any case) turns it on | Same as `--recurl-strict` |
+| `RECURL_DEBUG` | off | `1` or `true` (any case) turns it on | Same as `--recurl-debug` |
+| `RECURL_ENGINE_PATH` | unset (see lookup order) | path to an existing file, executable on Unix; empty counts as unset | curl engine binary to run |
+| `RECURL_DAEMON_IDLE_MS` | `60000` | whole number of milliseconds | `recurld` shuts down after this long without a request |
+| `RECURL_POOL_MIN` | `1` | whole number | Browsers `recurld` launches when it starts |
+| `RECURL_POOL_MAX` | `3` | whole number | Most browsers `recurld` keeps for reuse |
+
+The last three are read by `recurld`; a value that is not a whole number is ignored and the default is used.
+
+recurl looks for its curl engine in this order:
+
+1. `RECURL_ENGINE_PATH`. If it is set but does not point at a usable file, recurl exits with an error instead of falling back.
+2. `bin/curl_engine` next to the `recurl` binary (`curl_engine.exe` on Windows).
+3. `curl_engine` in the same directory as the `recurl` binary.
+4. `curl` from `PATH`, which has no browser TLS fingerprint.
 
 ## Examples
 

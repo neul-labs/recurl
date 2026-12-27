@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - `docs/cli.md` lists the real `RECURL_*` variable names and impersonation profiles.
+- README, `docs/cli.md` and the environment variables page give defaults, accepted values and the engine lookup order.
 
 - Escalation no longer mistakes a curl option's value for the request URL.
 

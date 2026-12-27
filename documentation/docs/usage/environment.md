@@ -13,7 +13,7 @@ Configure recurl behavior through environment variables.
 | `RECURL_DAEMON_IDLE_MS` | Daemon idle timeout in ms | `60000` |
 | `RECURL_POOL_MIN` | Minimum browser pool size (daemon) | `1` |
 | `RECURL_POOL_MAX` | Maximum browser pool size (daemon) | `3` |
-| `RECURL_ENGINE_PATH` | Explicit path to upstream `curl` binary | (auto-detect) |
+| `RECURL_ENGINE_PATH` | Path to the curl engine binary | (see lookup order below) |
 | `RECURL_VERSION` | Pin version for the install script | `latest` |
 | `RECURL_INSTALL_DIR` | Override install prefix for the install script | (auto) |
 
@@ -35,8 +35,8 @@ Equivalent to `--recurl-strict` flag.
 
 ### Values
 
-- `1`, `true`, `yes` - Enable
-- `0`, `false`, `no`, (unset) - Disable
+- `1` or `true` (any case) - Enable
+- Anything else, or unset - Disable
 
 ---
 
@@ -59,8 +59,8 @@ Equivalent to `--recurl-debug` flag.
 
 ### Values
 
-- `1`, `true`, `yes` - Enable
-- `0`, `false`, `no`, (unset) - Disable
+- `1` or `true` (any case) - Enable
+- Anything else, or unset - Disable
 
 ---
 
@@ -96,11 +96,12 @@ The daemon shuts down after this period of inactivity.
 ## RECURL_POOL_MIN / RECURL_POOL_MAX
 
 Control the headless Chromium pool size maintained by `recurld`. The daemon
-keeps at least `RECURL_POOL_MIN` browser instances warm and grows up to
-`RECURL_POOL_MAX` under load.
+launches `RECURL_POOL_MIN` browsers when it starts and keeps at most
+`RECURL_POOL_MAX` for reuse. Both take a whole number; anything else is ignored
+and the default is used.
 
 ```bash
-# Keep two browsers warm at all times, allow up to six concurrent
+# Launch two browsers at start, keep up to six for reuse
 export RECURL_POOL_MIN=2
 export RECURL_POOL_MAX=6
 ```
@@ -111,17 +112,24 @@ Defaults: `RECURL_POOL_MIN=1`, `RECURL_POOL_MAX=3`.
 
 ## RECURL_ENGINE_PATH
 
-Override the lookup path for the underlying `curl` engine. recurl normally
-searches the bundled install location and `$PATH`; set this to point at a
-specific curl binary.
+Run a specific curl engine binary. recurl looks for the engine in this order:
+
+1. `RECURL_ENGINE_PATH` (an empty value counts as unset).
+2. `bin/curl_engine` next to the `recurl` binary (`curl_engine.exe` on Windows).
+3. `curl_engine` in the same directory as the `recurl` binary.
+4. `curl` from `PATH`, which has no browser TLS fingerprint.
+
+The value must name an existing file, executable on Unix. If it does not, recurl
+exits with an error instead of falling back. The variable does not affect the
+impersonation engines.
 
 ```bash
 export RECURL_ENGINE_PATH=/opt/homebrew/bin/curl
 recurl https://example.com
 ```
 
-If the engine cannot be located, recurl exits with an error suggesting that
-this variable be set.
+If no engine is found at all, recurl exits with an error suggesting that this
+variable be set.
 
 ---
 
@@ -211,8 +219,8 @@ Command-line flags take priority over environment variables:
 # But --recurl-debug is not passed
 recurl https://example.com  # Debug enabled (from env)
 
-# Flag overrides environment
-RECURL_DEBUG=1 recurl --recurl-strict https://example.com  # No debug (strict mode)
+# Strict mode does not turn debug off
+RECURL_DEBUG=1 recurl --recurl-strict https://example.com
 ```
 
 ---
