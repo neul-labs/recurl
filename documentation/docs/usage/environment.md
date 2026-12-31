@@ -12,7 +12,7 @@ Configure recurl behavior through environment variables.
 | `RECURL_DEBUG` | Enable debug output | (disabled) |
 | `RECURL_DAEMON_IDLE_MS` | Daemon idle timeout in ms | `60000` |
 | `RECURL_POOL_MIN` | Minimum browser pool size (daemon) | `1` |
-| `RECURL_POOL_MAX` | Maximum browser pool size (daemon) | `3` |
+| `RECURL_POOL_MAX` | Maximum browsers kept for reuse (daemon) | `3` |
 | `RECURL_ENGINE_PATH` | Path to the curl engine binary | (see lookup order below) |
 | `RECURL_VERSION` | Pin version for the install script | `latest` |
 | `RECURL_INSTALL_DIR` | Override install prefix for the install script | (auto) |
