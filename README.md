@@ -60,6 +60,17 @@ recurl --recurl-js https://heavily-protected-site.com
 recurl --recurl-debug https://example.com
 ```
 
+## Use with coding agents
+
+This repository ships an Agent Skill at [`skills/recurl/SKILL.md`](skills/recurl/SKILL.md) so coding agents reach for recurl when `curl` or a web fetch returns 403/429, a Cloudflare challenge, or a captcha. For Claude Code, install it for all projects:
+
+```bash
+mkdir -p ~/.claude/skills/recurl
+cp skills/recurl/SKILL.md ~/.claude/skills/recurl/
+```
+
+Or install it for one project by copying the same file to `.claude/skills/recurl/SKILL.md` in that project. The same `SKILL.md` works for other agents that read Agent Skills.
+
 ## How It Works
 
 ```
