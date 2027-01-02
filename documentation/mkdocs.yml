@@ -64,6 +64,7 @@ nav:
     - CLI Reference: usage/cli.md
     - Modes: usage/modes.md
     - Environment Variables: usage/environment.md
+    - Coding Agents: usage/coding-agents.md
   - How It Works:
     - Architecture: how-it-works/architecture.md
     - Escalation Layers: how-it-works/layers.md
